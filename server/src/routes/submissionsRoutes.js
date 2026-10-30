@@ -1,16 +1,18 @@
 import { Router } from "express";
 import multer from "multer";
-import { MAX_FILE_SIZE, MAX_PRODUCT_IMAGES, MAX_LIMIT, ORDER_STATUS_VALUES } from "../config.js";
+import { MAX_FILE_SIZE, MAX_PRODUCT_IMAGES, MAX_LIMIT, ORDER_STATUS_VALUES, NCM_WEBHOOK_ENABLED } from "../config.js";
 import { enforceSubmissionRateLimit } from "../middleware/rateLimiter.js";
 import { requireAdminToken } from "../middleware/adminAuth.js";
-import { requireCourierWebhookToken } from "../middleware/courierAuth.js";
+import { requireCourierWebhookToken, requireNcmWebhookToken } from "../middleware/courierAuth.js";
 import { normalizeText, clampNumber } from "../utils/text.js";
+import { logCourier, logCourierError, logWarn } from "../lib/logger.js";
 import {
     validateAllowedFields,
     validateRequiredFields,
     validateFile,
     validateFileCollection
 } from "../validators/submissionValidators.js";
+import { parseNcmWebhookPayload } from "../validators/ncmWebhookValidators.js";
 import {
     createSubmission,
     listSubmissions,
@@ -221,15 +223,56 @@ router.put("/:id", requireAdminToken, async (req, res, next) => {
     }
 });
 
-router.post("/ncm/webhook", async (req, res) =>{
-    const { order_id,order_ids,event,timestamp,status } = req.body;
+router.post("/ncm/webhook", acknowledgeWhenNcmWebhookDisabled, requireNcmWebhookToken, async (req, res) => {
+    let payload;
 
-    const ids = order_ids ?? [order_id];
+    try {
+        payload = parseNcmWebhookPayload(req.body);
+    } catch (error) {
+        logCourierError(`[ncm/webhook] rejected invalid payload: ${error.message}`, { body: req.body });
+        return res.status(error.statusCode || 400).json({ error: error.message });
+    }
 
-    // Always acknowledge NCM quickly
-    res.sendStatus(200);
+    const { test, event, status, orderIds } = payload;
+    const orderList = orderIds.join(", ") || "(none)";
 
-    await handleNCMWebhookEvent({ orderIds: ids, event, status, timestamp });
+    logCourier(`[ncm/webhook] ${test ? "test " : ""}event ${event || "(none)"} received for order(s) ${orderList}`, {
+        ...payload,
+        userAgent: req.get("user-agent") || null,
+        body: req.body
+    });
+
+    if (test) {
+        return res.status(200).json({ status: "success" });
+    }
+
+    if (payload.statusMismatch) {
+        logWarn(`[ncm/webhook] status "${status}" does not match event ${event}; processing by event`, { orderIds });
+    }
+
+    try {
+        const result = await handleNCMWebhookEvent(payload);
+
+        logCourier(`[ncm/webhook] ${result.ignored ? "ignored unsupported" : "processed"} event ${event} for order(s) ${orderList}`, result);
+
+        return res.status(200).json({ status: "received" });
+    } catch (error) {
+        logCourierError(`[ncm/webhook] failed to process event ${event} for order(s) ${orderList}`, {
+            error,
+            results: error.results
+        });
+
+        return res.status(500).json({ error: "processing failed" });
+    }
 });
+
+function acknowledgeWhenNcmWebhookDisabled(req, res, next) {
+    if (NCM_WEBHOOK_ENABLED) {
+        return next();
+    }
+
+    logCourier("[ncm/webhook] received while NCM_WEBHOOK_ENABLED is off; acknowledged without processing", { body: req.body });
+    return res.status(200).json({ status: "received" });
+}
 
 export default router;

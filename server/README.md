@@ -66,3 +66,19 @@ server/
 
 - `GET /api/health`
   - Basic server health check
+
+- `POST /api/submissions/ncm/webhook`
+  - Receives NCM order-status webhooks (`order_id` or `order_ids`, `event`, `status`, `timestamp`, optional `test: true`)
+  - Behind the `NCM_WEBHOOK_ENABLED` feature flag (default `false`); when off, requests get `200` and nothing is processed
+  - When `NCM_WEBHOOK_SECRET` is set, the request must carry it as `x-webhook-token`, `Authorization: Token <secret>`, or `?token=<secret>` on the URL registered with NCM
+  - Orders are matched by `trackingId` (the NCM order id). `pickup_completed`, `order_dispatched`, `order_arrived`, `sent_for_delivery` → `dispatched`; `delivery_completed` → `delivered`
+  - Status only moves forward; delivered/cancelled/exchange orders are never changed, so duplicate or late events are no-ops
+  - Returns `200 {"status":"received"}` when accepted (also when the flag is off), `200 {"status":"success"}` for `test: true`, `400` for payloads with missing/malformed fields, `401` for bad tokens, and `500 {"error":"processing failed"}` for invalid JSON or a failed database update (NCM retries)
+  - In the NCM vendor portal (`/accounts/vendor/api` → Webhook/API Callback URLs → Order Delivery Webhook URL) register `https://<your-domain>/api/submissions/ncm/webhook?token=<NCM_WEBHOOK_SECRET>`
+
+## Tests
+
+```bash
+cd server
+npm test
+```
