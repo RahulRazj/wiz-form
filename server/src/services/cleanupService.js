@@ -1,11 +1,13 @@
 import { supabase } from "../lib/supabaseClient.js";
 import { SUPABASE_TABLE, IMAGE_CLEANUP_RETENTION_DAYS } from "../config.js";
 import { removeSubmissionImageFiles } from "./storageService.js";
+import { logError } from "../lib/logger.js";
 
 const LOG_PREFIX = "[cleanupService]";
+const CLEANUP_ELIGIBLE_STATUSES = ["delivered", "cancelled"];
 
-// Deletes stored images for orders older than IMAGE_CLEANUP_RETENTION_DAYS and nulls
-// out their image columns. No-op when the retention period is not configured.
+// Deletes stored images for delivered/cancelled orders older than IMAGE_CLEANUP_RETENTION_DAYS
+// and nulls out their image columns. No-op when the retention period is not configured.
 export async function cleanupExpiredImages() {
     if (!IMAGE_CLEANUP_RETENTION_DAYS || IMAGE_CLEANUP_RETENTION_DAYS <= 0) {
         return { skipped: true, cleanedCount: 0, failedCount: 0, totalCandidates: 0 };
@@ -17,6 +19,7 @@ export async function cleanupExpiredImages() {
         .from(SUPABASE_TABLE)
         .select("id, productImage, receiptImage")
         .lt("created_at", cutoff)
+        .in("status", CLEANUP_ELIGIBLE_STATUSES)
         .or("productImage.not.is.null,receiptImage.not.is.null");
 
     if (error) {
@@ -42,7 +45,7 @@ export async function cleanupExpiredImages() {
             cleanedCount += 1;
         } catch (cleanupError) {
             failedCount += 1;
-            console.error(`${LOG_PREFIX} failed to clean up images for submission ${row.id}: ${cleanupError.message}`);
+            logError(`${LOG_PREFIX} failed to clean up images for submission ${row.id}`, cleanupError);
         }
     }
 

@@ -3,7 +3,8 @@ import { supabase } from "../lib/supabaseClient.js";
 import {
     SUPABASE_TABLE,
     ORDER_STATUS_VALUES,
-    DEFAULT_ORDER_STATUS
+    DEFAULT_ORDER_STATUS,
+    NCM_WEBHOOK_EVENT_STATUS
 } from "../config.js";
 import { normalizeText, normalizePhone } from "../utils/text.js";
 import {
@@ -15,6 +16,7 @@ import {
     removeSubmissionImageFiles
 } from "./storageService.js";
 import { createCourierShipment } from "./trackingService.js";
+import { logError } from "../lib/logger.js";
 
 function toFiniteNumber(value) {
     const number = Number(value);
@@ -402,7 +404,7 @@ export async function createShipmentForOrder(id) {
         .single();
 
     if (updateError) {
-        console.error(`[submissionService] shipment created but failed to persist order ${orderRef} status: ${updateError.message}`);
+        logError(`[submissionService] shipment created but failed to persist order ${orderRef} status`, { orderRef, updatePayload, error: updateError });
         throw new Error(`Shipment created but failed to update order status: ${updateError.message}`);
     }
 
@@ -413,10 +415,83 @@ export async function createShipmentForOrder(id) {
 
 export async function handleNCMWebhookEvent(payload) {
     const { orderIds, event, status, timestamp } = payload;
+    const targetStatus = NCM_WEBHOOK_EVENT_STATUS[event];
 
-    for (const orderId of orderIds) {
-        // Update the order status based on the webhook event
+    if (!targetStatus) {
+        return { event, status, timestamp, ignored: true, results: [] };
     }
+
+    // NCM's order_id is the courier order id we store as trackingId.
+    const { data: rows, error } = await supabase
+        .from(SUPABASE_TABLE)
+        .select("id, orderId, trackingId, status, productPrice, advanceAmount")
+        .in("trackingId", orderIds);
+
+    if (error) {
+        throw new Error(`Failed to load orders for NCM webhook: ${error.message}`);
+    }
+
+    const rowsByTrackingId = new Map((rows || []).map((row) => [normalizeText(row.trackingId), row]));
+
+    const results = await Promise.all(
+        orderIds.map((trackingId) => applyNcmStatusToOrder(trackingId, rowsByTrackingId.get(trackingId), targetStatus))
+    );
+
+    const failed = results.filter((result) => result.outcome === "failed");
+
+    if (failed.length > 0) {
+        const processingError = new Error(
+            `Failed to apply NCM event ${event} to order(s): ${failed.map((result) => result.orderId).join(", ")}`
+        );
+        processingError.results = results;
+        throw processingError;
+    }
+
+    return { event, status, timestamp, targetStatus, ignored: false, results };
+}
+
+const NCM_STATUS_PROGRESSION = ["pending", "placed", "created", "dispatched", "delivered"];
+const NCM_PROTECTED_STATUSES = new Set(["delivered", "cancelled", "exchange"]);
+
+// Webhooks may only move an order forward, never out of a final/manual state, so
+// duplicate or out-of-order notifications are no-ops.
+export function canApplyNcmStatus(currentStatus, targetStatus) {
+    if (currentStatus === targetStatus || NCM_PROTECTED_STATUSES.has(currentStatus)) {
+        return false;
+    }
+
+    return NCM_STATUS_PROGRESSION.indexOf(targetStatus) > NCM_STATUS_PROGRESSION.indexOf(currentStatus);
+}
+
+async function applyNcmStatusToOrder(trackingId, row, targetStatus) {
+    if (!row) {
+        return { orderId: trackingId, outcome: "not_found" };
+    }
+
+    const currentStatus = normalizeOrderStatus(row.status);
+    const baseResult = { orderId: trackingId, internalOrderId: row.orderId || row.id, previousStatus: currentStatus };
+
+    if (!canApplyNcmStatus(currentStatus, targetStatus)) {
+        return { ...baseResult, outcome: currentStatus === targetStatus ? "unchanged" : "skipped" };
+    }
+
+    const updatePayload = { status: targetStatus };
+
+    if (targetStatus === "delivered") {
+        updatePayload.codReceivedAmount = calculateCodAmount(row.productPrice, row.advanceAmount) ?? 0;
+    }
+
+    let updateQuery = supabase.from(SUPABASE_TABLE).update(updatePayload).eq("id", row.id);
+    // Compare-and-set on the status we read, so a concurrent duplicate delivery can't double-apply.
+    updateQuery = row.status == null ? updateQuery.is("status", null) : updateQuery.eq("status", row.status);
+
+    const { data, error } = await updateQuery.select("id");
+
+    if (error) {
+        return { ...baseResult, outcome: "failed", error: error.message };
+    }
+
+    return { ...baseResult, outcome: data?.length ? "updated" : "unchanged", status: targetStatus };
 }
 
 function getRangeBoundaries(now) {
@@ -575,7 +650,7 @@ export async function deleteSubmission(id) {
     try {
         await removeSubmissionImageFiles(existing);
     } catch (storageError) {
-        console.error(`[submissionService] Failed to remove storage files for ID ${id}:`, storageError);
+        logError(`[submissionService] Failed to remove storage files for ID ${id}`, storageError);
     }
 
     const { error: deleteError } = await supabase

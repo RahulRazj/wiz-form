@@ -9,6 +9,18 @@ import storageRoutes from "./src/routes/storageRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import branchesRoutes from "./src/routes/branchesRoutes.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
+import { logError } from "./src/lib/logger.js";
+
+process.on("unhandledRejection", (reason) => {
+    logError("[process] unhandled promise rejection", reason);
+    // Preserve Node's default crash-on-unhandled-rejection, after the log flushes.
+    setTimeout(() => process.exit(1), 200);
+});
+
+process.on("uncaughtException", (error) => {
+    logError("[process] uncaught exception", error);
+    setTimeout(() => process.exit(1), 200);
+});
 
 const app = express();
 
@@ -41,9 +53,9 @@ function startImageCleanupTimer() {
         `Image cleanup enabled: removing images older than ${IMAGE_CLEANUP_RETENTION_DAYS} day(s), checking every ${IMAGE_CLEANUP_INTERVAL_DAYS} day(s).`
     );
 
-    cleanupExpiredImages().catch((error) => console.error("[cleanup] initial run failed:", error.message));
+    cleanupExpiredImages().catch((error) => logError("[cleanup] initial run failed", error));
     setInterval(() => {
-        cleanupExpiredImages().catch((error) => console.error("[cleanup] scheduled run failed:", error.message));
+        cleanupExpiredImages().catch((error) => logError("[cleanup] scheduled run failed", error));
     }, intervalMs);
 }
 
@@ -55,4 +67,7 @@ async function startServer() {
     });
 }
 
-startServer();
+startServer().catch((error) => {
+    logError("[server] failed to start", error);
+    process.exitCode = 1;
+});

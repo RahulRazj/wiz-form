@@ -123,6 +123,85 @@ function TrashIcon() {
   );
 }
 
+function StrokeIcon({ children }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  );
+}
+
+function OverviewIcon() {
+  return (
+    <StrokeIcon>
+      <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+      <path d="M3.5 9.5h17M9 9.5V20" />
+    </StrokeIcon>
+  );
+}
+
+function ChartIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M4 20h16" />
+      <path d="M7 16v-5M12 16V6M17 16v-8" />
+    </StrokeIcon>
+  );
+}
+
+function GridIcon() {
+  return (
+    <StrokeIcon>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </StrokeIcon>
+  );
+}
+
+function LockIcon() {
+  return (
+    <StrokeIcon>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </StrokeIcon>
+  );
+}
+
+function SunIcon() {
+  return (
+    <StrokeIcon>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+    </StrokeIcon>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
+    </StrokeIcon>
+  );
+}
+
+function ChevronLeftIcon() {
+  return (
+    <StrokeIcon>
+      <path d="m15 6-6 6 6 6" />
+    </StrokeIcon>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <StrokeIcon>
+      <path d="m9 6 6 6-6 6" />
+    </StrokeIcon>
+  );
+}
+
 function ActionIconButton({ title, ariaLabel, className = "", onClick, disabled = false, children }) {
   return (
     <button
@@ -139,6 +218,21 @@ function ActionIconButton({ title, ariaLabel, className = "", onClick, disabled 
 }
 
 const ADMIN_TOKEN_STORAGE_KEY = "adminToken";
+const ADMIN_THEME_STORAGE_KEY = "adminTheme";
+const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
+
+function getStoredAdminTheme() {
+  try {
+    const stored = localStorage.getItem(ADMIN_THEME_STORAGE_KEY);
+    return stored === "light" || stored === "dark" ? stored : "";
+  } catch {
+    return "";
+  }
+}
+
+function getInitialAdminTheme() {
+  return getStoredAdminTheme() || (window.matchMedia?.(DARK_SCHEME_QUERY).matches ? "dark" : "light");
+}
 
 function createPreviewEntry(file) {
   return {
@@ -252,6 +346,7 @@ export default function App() {
   const [adminTokenInput, setAdminTokenInput] = useState("");
   const [adminAuthError, setAdminAuthError] = useState("");
   const [isVerifyingAdminToken, setIsVerifyingAdminToken] = useState(false);
+  const [adminTheme, setAdminTheme] = useState(getInitialAdminTheme);
 
   const productImageInputRef = useRef(null);
   const receiptImageInputRef = useRef(null);
@@ -264,6 +359,37 @@ export default function App() {
   const isAdminDashboardRoute = pathname === "/admin/dashboard" || isLegacyDashboardRoute;
   const isAdminManageRoute = pathname === "/admin/manage";
   const isAdminUnlocked = adminTokenStatus === "valid";
+  const isAdminDarkTheme = adminTheme === "dark";
+
+  // Follow OS theme changes until the user picks a theme explicitly.
+  useEffect(() => {
+    const mediaQuery = window.matchMedia?.(DARK_SCHEME_QUERY);
+
+    if (!mediaQuery) {
+      return undefined;
+    }
+
+    function handleSchemeChange(event) {
+      if (!getStoredAdminTheme()) {
+        setAdminTheme(event.matches ? "dark" : "light");
+      }
+    }
+
+    mediaQuery.addEventListener("change", handleSchemeChange);
+    return () => mediaQuery.removeEventListener("change", handleSchemeChange);
+  }, []);
+
+  function toggleAdminTheme() {
+    const nextTheme = isAdminDarkTheme ? "light" : "dark";
+
+    try {
+      localStorage.setItem(ADMIN_THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // Storage may be unavailable (private mode); the toggle still works for this session.
+    }
+
+    setAdminTheme(nextTheme);
+  }
   const emptyStatsBucket = {
     count: 0,
     pricedCount: 0,
@@ -1179,8 +1305,8 @@ export default function App() {
 
   const adminLockScreen = (
     <>
-      <header className="form-header admin-header">
-        <div className="brand-icon">🔒</div>
+      <header className="form-header admin-header admin-lock-header">
+        <div className="brand-icon" aria-hidden="true"><LockIcon /></div>
 
         <div>
           <h1>Admin Console</h1>
@@ -1217,7 +1343,7 @@ export default function App() {
   const adminShell = (
     <>
       <header className="form-header admin-header">
-        <div className="brand-icon">📊</div>
+        <div className="brand-icon" aria-hidden="true"><ChartIcon /></div>
 
         <div>
           <h1>Admin Console</h1>
@@ -1225,12 +1351,12 @@ export default function App() {
         </div>
       </header>
 
-      <div className="dashboard-top-actions admin-nav">
-        <button type="button" className={`secondary-button ${isAdminHomeRoute ? "active" : ""}`} onClick={() => goToAdminRoute("/admin")}>Overview</button>
-        <button type="button" className={`secondary-button ${isAdminDashboardRoute ? "active" : ""}`} onClick={() => goToAdminRoute("/admin/dashboard")}>Dashboard</button>
-        <button type="button" className={`secondary-button ${isAdminManageRoute ? "active" : ""}`} onClick={() => goToAdminRoute("/admin/manage")}>Manage</button>
-        <button type="button" className="secondary-button admin-nav-lock" onClick={handleAdminLock}>Lock</button>
-      </div>
+      <nav className="dashboard-top-actions admin-nav" aria-label="Admin sections">
+        <button type="button" className={`secondary-button ${isAdminHomeRoute ? "active" : ""}`} aria-current={isAdminHomeRoute ? "page" : undefined} onClick={() => goToAdminRoute("/admin")}><OverviewIcon />Overview</button>
+        <button type="button" className={`secondary-button ${isAdminDashboardRoute ? "active" : ""}`} aria-current={isAdminDashboardRoute ? "page" : undefined} onClick={() => goToAdminRoute("/admin/dashboard")}><ChartIcon />Dashboard</button>
+        <button type="button" className={`secondary-button ${isAdminManageRoute ? "active" : ""}`} aria-current={isAdminManageRoute ? "page" : undefined} onClick={() => goToAdminRoute("/admin/manage")}><GridIcon />Manage</button>
+        <button type="button" className="secondary-button admin-nav-lock" onClick={handleAdminLock}><LockIcon />Lock</button>
+      </nav>
 
       {isAdminDashboardRoute ? (
         <section className="dashboard-card">
@@ -1710,32 +1836,40 @@ export default function App() {
                       key={submission.orderId || submission.id}
                       className={`dashboard-row-clickable ${isSelectedRow ? "selected" : ""}`}
                       onClick={() => setSelectedSubmission(submission)}
+                      tabIndex={0}
+                      aria-label={`Open details for order ${submission.orderId || submission.id}`}
+                      onKeyDown={(event) => {
+                        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                          event.preventDefault();
+                          setSelectedSubmission(submission);
+                        }
+                      }}
                     >
-                      <td>
+                      <td data-label="Order">
                         <div className="dashboard-stacked-detail">
                           <strong>{submission.orderId || "—"}</strong>
                           <span>TC: { submission.trackingId ? `#${submission.trackingId}` : "—"}</span>
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Customer">
                         <div className="dashboard-stacked-detail">
                           <strong>{submission.name || "—"}</strong>
                           <span>{submission.phone || "—"}</span>
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Location">
                         <div className="dashboard-stacked-detail">
                           <strong>{submission.city || "—"}</strong>
                           <span>{submission.address || "—"}</span>
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Price">
                         <div className="dashboard-stacked-detail">
                           <span>Adv: {formatCurrency(submission.advanceAmount)}</span>
                           <span>Price: {submission.productPrice != null ? formatCurrency(submission.productPrice) : "—"}</span>
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Images">
                         {productImagesForSubmission.length > 0 ? (
                           <span className="image-stack">
                             <img
@@ -1750,19 +1884,19 @@ export default function App() {
                           <span className="dashboard-empty-cell">No images</span>
                         )}
                       </td>
-                      <td>
+                      <td data-label="Receipt">
                         {receiptUrl ? (
                           <a href={receiptUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>Open receipt</a>
                         ) : (
                           <span className="dashboard-empty-cell">No receipt</span>
                         )}
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <span className={`status-pill status-pill-${submission.status || "placed"}`}>
                           {(submission.status || "placed").toUpperCase()}
                         </span>
                       </td>
-                      <td>{formatDateTime(submission.created_at)}</td>
+                      <td data-label="Created">{formatDateTime(submission.created_at)}</td>
                     </tr>
                   );
                 })}
@@ -1872,6 +2006,7 @@ export default function App() {
             onClick={() => setAdminPage((current) => Math.max(1, current - 1))}
             disabled={adminLoading || adminPage <= 1}
           >
+            <ChevronLeftIcon />
             Previous
           </button>
 
@@ -1886,6 +2021,7 @@ export default function App() {
             disabled={adminLoading || !adminPagination.hasMore}
           >
             Next
+            <ChevronRightIcon />
           </button>
         </div>
       </section>
@@ -2509,10 +2645,23 @@ export default function App() {
   );
 
   return (
-    <main className={`page ${isAdminRoute ? "dashboard-page" : ""}`}>
+    <main className={`page ${isAdminRoute ? "dashboard-page" : ""}`} data-theme={isAdminRoute ? adminTheme : undefined}>
       <div className="site-brand">
         <span className="site-brand-mark">W</span>
         <span className="site-brand-name">Wizzzey Technologies</span>
+        {isAdminRoute ? (
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleAdminTheme}
+            aria-label={isAdminDarkTheme ? "Switch to light mode" : "Switch to dark mode"}
+            aria-pressed={isAdminDarkTheme}
+            title={isAdminDarkTheme ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {isAdminDarkTheme ? <SunIcon /> : <MoonIcon />}
+            <span>{isAdminDarkTheme ? "Light" : "Dark"}</span>
+          </button>
+        ) : null}
       </div>
 
       <div className="form-container">
@@ -2531,6 +2680,7 @@ export default function App() {
               <button
                 type="button"
                 className="secondary-button compact-button"
+                aria-label="Close dialog"
                 onClick={() => setConfirmModal({ ...confirmModal, isOpen: false })}
               >
                 &times;

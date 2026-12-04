@@ -18,6 +18,20 @@ function parseIntegerEnv(value, fallback) {
     return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+function parseBooleanEnv(value, fallback = false) {
+    const normalized = normalizeText(value).toLowerCase();
+
+    if (["true", "1", "yes", "on"].includes(normalized)) {
+        return true;
+    }
+
+    if (["false", "0", "no", "off"].includes(normalized)) {
+        return false;
+    }
+
+    return fallback;
+}
+
 export const PORT = Number(process.env.PORT || 3000);
 export const SUPABASE_URL = process.env.SUPABASE_URL;
 export const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -54,6 +68,27 @@ export const NCM_API_BASE_URL = process.env.NCM_API_URL || "";
 export const NCM_API_KEY = process.env.NCM_API_KEY || "";
 export const NCM_API_TIMEOUT_MS = Number(process.env.NCM_API_TIMEOUT_MS || 10000);
 export const NCM_WEBHOOK_SECRET = process.env.NCM_WEBHOOK_SECRET || "";
+
+// Feature flag: when off, NCM webhooks are acknowledged with 200 but not processed.
+export const NCM_WEBHOOK_ENABLED = parseBooleanEnv(process.env.NCM_WEBHOOK_ENABLED, false);
+
+// NCM webhook event -> internal order status. Events not listed here are acknowledged and ignored.
+export const NCM_WEBHOOK_EVENT_STATUS = Object.freeze({
+    pickup_completed: "dispatched",
+    order_dispatched: "dispatched",
+    order_arrived: "dispatched",
+    sent_for_delivery: "dispatched",
+    delivery_completed: "delivered"
+});
+// Status label NCM documents for each event; mismatches are logged, not rejected.
+export const NCM_WEBHOOK_EVENT_STATUS_LABELS = Object.freeze({
+    pickup_completed: "Pickup Complete",
+    sent_for_delivery: "Sent for Delivery",
+    order_dispatched: "Dispatched",
+    order_arrived: "Arrived",
+    delivery_completed: "Delivered"
+});
+export const NCM_WEBHOOK_MAX_ORDER_IDS = 500;
 
 // API Endpoints
 export const NCM_CREATE_ORDER_PATH = process.env.NCM_CREATE_ORDER_PATH;
