@@ -2508,6 +2508,18 @@ export default function App() {
             </div>
           </div>
 
+          <div className="payment-qr">
+            <img
+              src="/payment-qr.png"
+              alt="Payment QR code"
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.parentElement.style.display = "none";
+              }}
+            />
+            <strong>Scan to pay</strong>
+          </div>
+
           <div className={`field ${errors.advanceAmount ? "invalid" : ""}`}>
             <label htmlFor="advanceAmount">Advance Amount <span>*</span></label>
             <div className="amount-input">

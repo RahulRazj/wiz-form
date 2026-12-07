@@ -4222,3 +4222,29 @@ body:has(.dashboard-page[data-theme="dark"]) {
     justify-content: center;
   }
 }
+
+.payment-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px dashed var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-bg);
+}
+
+.payment-qr img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff; /* keep QR scannable in dark mode */
+}
+
+.payment-qr strong {
+  font-size: 15px;
+}
