@@ -16,7 +16,7 @@ import {
     removeSubmissionImageFiles
 } from "./storageService.js";
 import { createCourierShipment } from "./trackingService.js";
-import { logError } from "../lib/logger.js";
+import { logCourier, logCourierError, logError } from "../lib/logger.js";
 
 function toFiniteNumber(value) {
     const number = Number(value);
@@ -309,7 +309,7 @@ export async function updateSubmissionStatus(id, status, productPrice) {
             );
 
         } catch (error) {
-            console.error(`[submissionService] shipment creation failed for order ${orderRef}: ${error.message}`);
+            logCourierError(`[submissionService] shipment creation failed for order ${orderRef}`, error);
             throw error;
         }
 
@@ -319,7 +319,7 @@ export async function updateSubmissionStatus(id, status, productPrice) {
             updatePayload.trackingId = courierTrackingId;
         }
 
-        console.info(`[submissionService] shipment created for order ${orderRef}; moving status to placed.`);
+        logCourier(`[submissionService] shipment created for order ${orderRef}; moving status to placed.`);
     }
 
     const { data, error } = await supabase
@@ -385,7 +385,7 @@ export async function createShipmentForOrder(id) {
     try {
         shipment = await createCourierShipment(getSubmissionPublicFields(data));
     } catch (error) {
-        console.error(`[submissionService] shipment creation failed for order ${orderRef}: ${error.message}`);
+        logCourierError(`[submissionService] shipment creation failed for order ${orderRef}`, error);
         throw error;
     }
 
@@ -408,7 +408,7 @@ export async function createShipmentForOrder(id) {
         throw new Error(`Shipment created but failed to update order status: ${updateError.message}`);
     }
 
-    console.info(`[submissionService] order ${orderRef} marked as placed after successful shipment creation.`);
+    logCourier(`[submissionService] order ${orderRef} marked as placed after successful shipment creation.`);
 
     return enrichSubmission(updatedData);
 }
