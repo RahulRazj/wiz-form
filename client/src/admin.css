@@ -1,0 +1,250 @@
+/* ==========================================================================
+   Admin navigation groups (Retail / Wholesale), phone drawer, and the
+   Wholesale (bulk orders) pages. Loaded after styles.css.
+   ========================================================================== */
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Sidebar groups (desktop) ---------- */
+
+.dashboard-page .admin-sidebar-top {
+  display: flex;
+  align-items: center;
+}
+
+.dashboard-page .admin-drawer-title,
+.dashboard-page .admin-drawer-close,
+.dashboard-page .admin-drawer-backdrop,
+.dashboard-page .admin-topbar,
+.dashboard-page .bulk-fab {
+  display: none;
+}
+
+.dashboard-page .admin-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dashboard-page .admin-nav-group + .admin-nav-group {
+  margin-top: 14px;
+}
+
+.dashboard-page .admin-nav-group-label {
+  padding: 6px 12px 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Collapsed rail: group headings turn into hairline dividers. */
+.dashboard-page .is-sidebar-collapsed .admin-nav-group-label {
+  height: 1px;
+  margin: 4px 10px;
+  padding: 0;
+  background: var(--border);
+}
+
+.dashboard-page .is-sidebar-collapsed .admin-nav-group:first-child .admin-nav-group-label {
+  display: none;
+}
+
+.dashboard-page .is-sidebar-collapsed .admin-nav-group + .admin-nav-group {
+  margin-top: 6px;
+}
+
+/* ---------- Phones: drawer + app bar + group tabs ---------- */
+
+@media (max-width: 720px) {
+  .page.dashboard-page:has(.admin-sidebar) {
+    padding-left: 12px;
+  }
+
+  .dashboard-page .admin-sidebar {
+    z-index: 30;
+    width: min(300px, 84vw);
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  .dashboard-page .is-mobile-nav-open .admin-sidebar {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.25s ease;
+  }
+
+  .dashboard-page .admin-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgba(15, 23, 42, 0.45);
+    animation: admin-fade-in 0.2s ease;
+  }
+
+  .dashboard-page .admin-sidebar-toggle {
+    display: none;
+  }
+
+  .dashboard-page .admin-sidebar-top {
+    justify-content: space-between;
+    margin-bottom: 6px;
+    padding: 2px 2px 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dashboard-page .admin-drawer-title {
+    display: block;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .dashboard-page .admin-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .dashboard-page .admin-drawer-close svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* The drawer always shows full labels, even if the desktop rail is collapsed. */
+  .dashboard-page .is-sidebar-collapsed .admin-nav-label {
+    display: inline;
+  }
+
+  .dashboard-page .is-sidebar-collapsed .admin-nav-group-label,
+  .dashboard-page .is-sidebar-collapsed .admin-nav-group:first-child .admin-nav-group-label {
+    display: block;
+    height: auto;
+    margin: 0;
+    padding: 6px 12px 4px;
+    background: none;
+  }
+
+  .dashboard-page .admin-nav-group + .admin-nav-group,
+  .dashboard-page .is-sidebar-collapsed .admin-nav-group + .admin-nav-group {
+    margin-top: 16px;
+  }
+
+  .dashboard-page .admin-nav .secondary-button,
+  .dashboard-page .is-sidebar-collapsed .admin-nav .secondary-button {
+    flex: 0 0 auto; /* overrides an older phone rule that stretched nav buttons */
+    justify-content: flex-start;
+    height: 46px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+
+  .dashboard-page .admin-nav .secondary-button svg {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Compact app bar */
+  .dashboard-page .admin-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    margin: 0 -12px 10px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background: var(--background);
+  }
+
+  .dashboard-page .admin-topbar-menu {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-xs);
+    cursor: pointer;
+  }
+
+  .dashboard-page .admin-topbar-menu svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .dashboard-page .admin-topbar-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  .dashboard-page .admin-topbar-title span {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .dashboard-page .admin-topbar-title strong {
+    overflow: hidden;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The app bar names the page; the large header is redundant on phones. */
+  .dashboard-page .admin-header {
+    display: none;
+  }
+}
+
+@keyframes admin-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page .admin-sidebar,
+  .dashboard-page .is-mobile-nav-open .admin-sidebar {
+    transition: none;
+  }
+
+  .dashboard-page .admin-drawer-backdrop {
+    animation: none;
+  }
+}
+

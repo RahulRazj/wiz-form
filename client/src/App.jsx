@@ -1,4 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ViewIcon,
+  EditIcon,
+  TrashIcon,
+  OverviewIcon,
+  ChartIcon,
+  GridIcon,
+  LockIcon,
+  SidebarIcon,
+  SunIcon,
+  MoonIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ActionIconButton,
+  BoxesIcon,
+  TrendIcon,
+  UsersIcon,
+  WalletIcon,
+  MenuIcon,
+  CloseIcon
+} from "./icons.jsx";
+import { apiUrl, formatCurrency } from "./lib.js";
+import WholesaleWorkspace from "./admin/wholesale/WholesaleWorkspace.jsx";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MAX_PRODUCT_IMAGES = 5;
@@ -12,7 +35,6 @@ const STATS_RANGE_OPTIONS = [
   { key: "year", label: "This Year" },
   { key: "allTime", label: "All Time", highlight: true }
 ];
-const API_URL = import.meta.env.API_URL || "";
 const ADVANCE_AMOUNT_MIN = Number(import.meta.env.ADVANCE_AMOUNT_MIN || 200);
 const ADVANCE_AMOUNT_MAX = Number(import.meta.env.ADVANCE_AMOUNT_MAX || 100000);
 
@@ -40,14 +62,6 @@ function getAdvanceAmountError(value) {
   return "";
 }
 
-function apiUrl(path) {
-  if (import.meta.env.DEV || !API_URL) {
-    return path;
-  }
-
-  return new URL(path, API_URL).toString();
-}
-
 function formatFileSize(bytes) {
   if (bytes < 1024 * 1024) {
     return `${Math.round(bytes / 1024)} KB`;
@@ -62,20 +76,6 @@ function formatDateTime(value) {
   }
 
   return new Date(value).toLocaleDateString();
-}
-
-function formatCurrency(value) {
-  const amount = Number(value);
-
-  if (!Number.isFinite(amount)) {
-    return "—";
-  }
-
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0
-  }).format(amount);
 }
 
 function getSubmissionProductImages(submission) {
@@ -94,132 +94,18 @@ function isReceiptImageUrl(url) {
   return Boolean(url) && !/\.pdf($|\?)/i.test(url);
 }
 
-function ViewIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
-function EditIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M4 20h4l10.5-10.5a1.7 1.7 0 0 0 0-2.4l-1.6-1.6a1.7 1.7 0 0 0-2.4 0L4 16v4Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="m13.5 6.5 4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M4.5 6h15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M9 6V4.8A1.8 1.8 0 0 1 10.8 3h2.4A1.8 1.8 0 0 1 15 4.8V6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M7.5 6.5h9l-.6 12.2a1.6 1.6 0 0 1-1.6 1.5H9.7a1.6 1.6 0 0 1-1.6-1.5L7.5 6.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M10.5 10v5.5M13.5 10v5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function StrokeIcon({ children }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      {children}
-    </svg>
-  );
-}
-
-function OverviewIcon() {
-  return (
-    <StrokeIcon>
-      <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
-      <path d="M3.5 9.5h17M9 9.5V20" />
-    </StrokeIcon>
-  );
-}
-
-function ChartIcon() {
-  return (
-    <StrokeIcon>
-      <path d="M4 20h16" />
-      <path d="M7 16v-5M12 16V6M17 16v-8" />
-    </StrokeIcon>
-  );
-}
-
-function GridIcon() {
-  return (
-    <StrokeIcon>
-      <rect x="4" y="4" width="7" height="7" rx="1.5" />
-      <rect x="13" y="4" width="7" height="7" rx="1.5" />
-      <rect x="4" y="13" width="7" height="7" rx="1.5" />
-      <rect x="13" y="13" width="7" height="7" rx="1.5" />
-    </StrokeIcon>
-  );
-}
-
-function LockIcon() {
-  return (
-    <StrokeIcon>
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </StrokeIcon>
-  );
-}
-
-function SunIcon() {
-  return (
-    <StrokeIcon>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
-    </StrokeIcon>
-  );
-}
-
-function MoonIcon() {
-  return (
-    <StrokeIcon>
-      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
-    </StrokeIcon>
-  );
-}
-
-function ChevronLeftIcon() {
-  return (
-    <StrokeIcon>
-      <path d="m15 6-6 6 6 6" />
-    </StrokeIcon>
-  );
-}
-
-function ChevronRightIcon() {
-  return (
-    <StrokeIcon>
-      <path d="m9 6 6 6-6 6" />
-    </StrokeIcon>
-  );
-}
-
-function ActionIconButton({ title, ariaLabel, className = "", onClick, disabled = false, children }) {
-  return (
-    <button
-      type="button"
-      className={`manage-icon-button ${className}`.trim()}
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      aria-label={ariaLabel}
-    >
-      {children}
-    </button>
-  );
-}
-
 const ADMIN_TOKEN_STORAGE_KEY = "adminToken";
 const ADMIN_THEME_STORAGE_KEY = "adminTheme";
 const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
+const ADMIN_SIDEBAR_STORAGE_KEY = "adminSidebarCollapsed";
+
+function getStoredSidebarCollapsed() {
+  try {
+    return localStorage.getItem(ADMIN_SIDEBAR_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 function getStoredAdminTheme() {
   try {
@@ -347,6 +233,8 @@ export default function App() {
   const [adminAuthError, setAdminAuthError] = useState("");
   const [isVerifyingAdminToken, setIsVerifyingAdminToken] = useState(false);
   const [adminTheme, setAdminTheme] = useState(getInitialAdminTheme);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(getStoredSidebarCollapsed);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   const productImageInputRef = useRef(null);
   const receiptImageInputRef = useRef(null);
@@ -358,6 +246,7 @@ export default function App() {
   const isAdminHomeRoute = pathname === "/admin";
   const isAdminDashboardRoute = pathname === "/admin/dashboard" || isLegacyDashboardRoute;
   const isAdminManageRoute = pathname === "/admin/manage";
+  const isWholesaleRoute = pathname === "/admin/wholesale" || pathname.startsWith("/admin/wholesale/");
   const isAdminUnlocked = adminTokenStatus === "valid";
   const isAdminDarkTheme = adminTheme === "dark";
 
@@ -390,6 +279,46 @@ export default function App() {
 
     setAdminTheme(nextTheme);
   }
+
+  function toggleSidebar() {
+    const nextCollapsed = !isSidebarCollapsed;
+
+    try {
+      localStorage.setItem(ADMIN_SIDEBAR_STORAGE_KEY, String(nextCollapsed));
+    } catch {
+      // Storage may be unavailable; the toggle still works for this session.
+    }
+
+    setIsSidebarCollapsed(nextCollapsed);
+  }
+
+  // Mobile drawer: Escape closes it, the page behind doesn't scroll, and it
+  // closes itself if the viewport grows past the phone breakpoint.
+  useEffect(() => {
+    if (!isMobileNavOpen) {
+      return undefined;
+    }
+
+    const desktopQuery = window.matchMedia("(min-width: 721px)");
+    const previousOverflow = document.body.style.overflow;
+    const close = () => setIsMobileNavOpen(false);
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        close();
+      }
+    };
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    desktopQuery.addEventListener("change", close);
+    document.querySelector("#admin-sidebar .admin-nav button[aria-current='page']")?.focus();
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      desktopQuery.removeEventListener("change", close);
+    };
+  }, [isMobileNavOpen]);
   const emptyStatsBucket = {
     count: 0,
     pricedCount: 0,
@@ -582,7 +511,8 @@ export default function App() {
     }
   }
 
-  function handleAdminLock() {
+  // Stable identity: child pages list it as an effect dependency (onAuthError).
+  const handleAdminLock = useCallback(() => {
     try {
       sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
     } catch {
@@ -592,10 +522,32 @@ export default function App() {
     setAdminToken("");
     setAdminTokenStatus("idle");
     setAdminTokenInput("");
+  }, []);
+
+  const handleAdminSessionExpired = useCallback(() => {
+    handleAdminLock();
+    setAdminAuthError("Your admin session is no longer valid. Enter the passcode again.");
+  }, [handleAdminLock]);
+
+  const closedConfirmModal = { isOpen: false, title: "", message: "", onConfirm: null, confirmText: "Confirm", cancelText: "Cancel", isDanger: false };
+
+  function requestConfirm({ title, message, confirmText = "Confirm", isDanger = false, onConfirm }) {
+    setConfirmModal({
+      isOpen: true,
+      title,
+      message,
+      confirmText,
+      cancelText: "Cancel",
+      isDanger,
+      onConfirm: () => {
+        setConfirmModal(closedConfirmModal);
+        onConfirm();
+      }
+    });
   }
 
   useEffect(() => {
-    if (!isAdminRoute || isAdminDashboardRoute || !isAdminUnlocked) {
+    if (!isAdminRoute || isAdminDashboardRoute || isWholesaleRoute || !isAdminUnlocked) {
       return undefined;
     }
 
@@ -674,7 +626,7 @@ export default function App() {
     return () => {
       controller.abort();
     };
-  }, [adminPage, adminLimit, adminFromDate, adminToDate, adminSearch, adminReceiptFilter, adminStatusFilter, isAdminRoute, isAdminDashboardRoute, isAdminUnlocked, adminToken]);
+  }, [adminPage, adminLimit, adminFromDate, adminToDate, adminSearch, adminReceiptFilter, adminStatusFilter, isAdminRoute, isAdminDashboardRoute, isWholesaleRoute, isAdminUnlocked, adminToken]);
 
   useEffect(() => {
     if (!isAdminDashboardRoute || !isAdminUnlocked) {
@@ -1340,25 +1292,143 @@ export default function App() {
     </>
   );
 
+  const adminNavGroups = [
+    {
+      id: "retail",
+      label: "Retail",
+      items: [
+        { label: "Overview", to: "/admin", icon: <OverviewIcon />, isActive: isAdminHomeRoute },
+        { label: "Dashboard", to: "/admin/dashboard", icon: <ChartIcon />, isActive: isAdminDashboardRoute },
+        { label: "Manage", to: "/admin/manage", icon: <GridIcon />, isActive: isAdminManageRoute }
+      ]
+    },
+    {
+      id: "wholesale",
+      label: "Wholesale",
+      items: [
+        { label: "Dashboard", to: "/admin/wholesale", icon: <TrendIcon />, isActive: pathname === "/admin/wholesale" },
+        { label: "Customers", to: "/admin/wholesale/customers", icon: <UsersIcon />, isActive: pathname === "/admin/wholesale/customers" },
+        { label: "Orders", to: "/admin/wholesale/orders", icon: <BoxesIcon />, isActive: pathname === "/admin/wholesale/orders" },
+        { label: "Payments & Dues", to: "/admin/wholesale/payments", icon: <WalletIcon />, isActive: pathname === "/admin/wholesale/payments" }
+      ]
+    }
+  ];
+  const activeNavGroup = adminNavGroups.find((group) => group.items.some((item) => item.isActive)) || adminNavGroups[0];
+  const activeNavItem = activeNavGroup.items.find((item) => item.isActive) || activeNavGroup.items[0];
+
+  function handleAdminNavClick(to) {
+    setIsMobileNavOpen(false);
+    goToAdminRoute(to);
+  }
+
   const adminShell = (
-    <>
+    <div className={`admin-layout ${isSidebarCollapsed ? "is-sidebar-collapsed" : ""} ${isMobileNavOpen ? "is-mobile-nav-open" : ""}`}>
+      <aside id="admin-sidebar" className="admin-sidebar" aria-label="Admin menu">
+        <div className="admin-sidebar-top">
+          <button
+            type="button"
+            className="admin-sidebar-toggle"
+            onClick={toggleSidebar}
+            aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!isSidebarCollapsed}
+            title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <SidebarIcon />
+            <span className="admin-nav-label">Menu</span>
+          </button>
+
+          <span className="admin-drawer-title">Menu</span>
+          <button
+            type="button"
+            className="admin-drawer-close"
+            onClick={() => setIsMobileNavOpen(false)}
+            aria-label="Close menu"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        <nav className="admin-nav" aria-label="Admin sections">
+          {adminNavGroups.map((group) => (
+            <div key={group.id} className="admin-nav-group" role="group" aria-labelledby={`admin-nav-group-${group.id}`}>
+              <span id={`admin-nav-group-${group.id}`} className="admin-nav-group-label">
+                <span className="admin-nav-label">{group.label}</span>
+              </span>
+              {group.items.map((item) => (
+                <button
+                  key={item.to}
+                  type="button"
+                  className={`secondary-button ${item.isActive ? "active" : ""}`}
+                  aria-current={item.isActive ? "page" : undefined}
+                  title={isSidebarCollapsed ? `${group.label} · ${item.label}` : undefined}
+                  onClick={() => handleAdminNavClick(item.to)}
+                >
+                  {item.icon}
+                  <span className="admin-nav-label">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+          <button
+            type="button"
+            className="secondary-button admin-nav-lock"
+            title={isSidebarCollapsed ? "Lock" : undefined}
+            onClick={() => {
+              setIsMobileNavOpen(false);
+              handleAdminLock();
+            }}
+          >
+            <LockIcon />
+            <span className="admin-nav-label">Lock</span>
+          </button>
+        </nav>
+      </aside>
+
+      {isMobileNavOpen ? (
+        <div className="admin-drawer-backdrop" role="presentation" onClick={() => setIsMobileNavOpen(false)} />
+      ) : null}
+
+      <div className="admin-content">
+      {/* Phones: compact app bar; the menu button opens the sidebar drawer. */}
+      <div className="admin-topbar">
+        <button
+          type="button"
+          className="admin-topbar-menu"
+          onClick={() => setIsMobileNavOpen(true)}
+          aria-label="Open menu"
+          aria-expanded={isMobileNavOpen}
+          aria-controls="admin-sidebar"
+        >
+          <MenuIcon />
+        </button>
+        <div className="admin-topbar-title">
+          <span>{activeNavGroup.label}</span>
+          <strong>{activeNavItem.label}</strong>
+        </div>
+      </div>
+
       <header className="form-header admin-header">
-        <div className="brand-icon" aria-hidden="true"><ChartIcon /></div>
+        <div className="brand-icon" aria-hidden="true">{isWholesaleRoute ? <BoxesIcon /> : <ChartIcon />}</div>
 
         <div>
-          <h1>Admin Console</h1>
-          <p>Review submissions, inspect images, and manage orders.</p>
+          <h1>{isWholesaleRoute ? "Wholesale" : "Admin Console"}</h1>
+          <p>
+            {isWholesaleRoute
+              ? "Customers, orders, invoices and payments — all amounts in NPR."
+              : "Review submissions, inspect images, and manage orders."}
+          </p>
         </div>
       </header>
 
-      <nav className="dashboard-top-actions admin-nav" aria-label="Admin sections">
-        <button type="button" className={`secondary-button ${isAdminHomeRoute ? "active" : ""}`} aria-current={isAdminHomeRoute ? "page" : undefined} onClick={() => goToAdminRoute("/admin")}><OverviewIcon />Overview</button>
-        <button type="button" className={`secondary-button ${isAdminDashboardRoute ? "active" : ""}`} aria-current={isAdminDashboardRoute ? "page" : undefined} onClick={() => goToAdminRoute("/admin/dashboard")}><ChartIcon />Dashboard</button>
-        <button type="button" className={`secondary-button ${isAdminManageRoute ? "active" : ""}`} aria-current={isAdminManageRoute ? "page" : undefined} onClick={() => goToAdminRoute("/admin/manage")}><GridIcon />Manage</button>
-        <button type="button" className="secondary-button admin-nav-lock" onClick={handleAdminLock}><LockIcon />Lock</button>
-      </nav>
-
-      {isAdminDashboardRoute ? (
+      {isWholesaleRoute ? (
+        <WholesaleWorkspace
+          pathname={pathname}
+          adminToken={adminToken}
+          onAuthError={handleAdminSessionExpired}
+          requestConfirm={requestConfirm}
+          navigate={goToAdminRoute}
+        />
+      ) : isAdminDashboardRoute ? (
         <section className="dashboard-card">
           <div className="dashboard-header">
             <div>
@@ -2331,7 +2401,8 @@ export default function App() {
           </div>
         </div>
       ) : null}
-    </>
+      </div>
+    </div>
   );
 
   const formView = (

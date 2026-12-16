@@ -36,6 +36,15 @@ export const PORT = Number(process.env.PORT || 3000);
 export const SUPABASE_URL = process.env.SUPABASE_URL;
 export const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 export const SUPABASE_TABLE = process.env.SUPABASE_TABLE || "wiz_order_preview";
+// Wholesale order management tables (see migrations/005_create_wholesale.sql).
+// If you rename these, rename them in the migration too.
+export const WHOLESALE_TABLES = Object.freeze({
+    customers: normalizeText(process.env.SUPABASE_WHOLESALE_CUSTOMER_TABLE) || "wiz_wholesale_customer",
+    customerSummary: normalizeText(process.env.SUPABASE_WHOLESALE_CUSTOMER_SUMMARY_VIEW) || "wiz_wholesale_customer_summary",
+    orders: normalizeText(process.env.SUPABASE_WHOLESALE_ORDER_TABLE) || "wiz_wholesale_order",
+    payments: normalizeText(process.env.SUPABASE_WHOLESALE_PAYMENT_TABLE) || "wiz_wholesale_payment",
+    history: normalizeText(process.env.SUPABASE_WHOLESALE_HISTORY_TABLE) || "wiz_wholesale_history"
+});
 export const SUPABASE_BUCKET = process.env.SUPABASE_BUCKET || "wiz_bucket_preview";
 export const SUPABASE_BUCKETS = Array.from(
     new Set([

@@ -8,6 +8,7 @@ import submissionsRoutes from "./src/routes/submissionsRoutes.js";
 import storageRoutes from "./src/routes/storageRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import branchesRoutes from "./src/routes/branchesRoutes.js";
+import wholesaleRoutes from "./src/routes/wholesaleRoutes.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
 import { logError } from "./src/lib/logger.js";
 
@@ -38,6 +39,7 @@ app.use("/api/submissions", submissionsRoutes);
 app.use("/api/storage", storageRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/branches", branchesRoutes);
+app.use("/api/wholesale", wholesaleRoutes);
 
 app.use(errorHandler);
 
