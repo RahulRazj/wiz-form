@@ -30,6 +30,7 @@ export function errorHandler(error, req, res, next) {
     }
 
     res.status(statusCode).json({
-        error: error.message || "Something went wrong on the server."
+        error: error.message || "Something went wrong on the server.",
+        ...(statusCode < 500 && error.details ? { details: error.details } : {})
     });
 }

@@ -2726,33 +2726,109 @@ body:has(.dashboard-page) {
   flex-shrink: 0;
 }
 
-/* ---------- Navigation (segmented tabs) ---------- */
+/* ---------- Layout + collapsible sidebar navigation ---------- */
 
-.dashboard-page .admin-nav {
-  position: sticky;
-  top: 12px;
+/* Sidebar is pinned to the viewport's left edge; the page makes room for it. */
+.page.dashboard-page:has(.admin-sidebar) {
+  --admin-sidebar-width: 220px;
+  padding-left: calc(var(--admin-sidebar-width) + 24px);
+  transition: padding-left 0.2s ease;
+}
+
+.page.dashboard-page:has(.is-sidebar-collapsed) {
+  --admin-sidebar-width: 64px;
+}
+
+.dashboard-page .admin-content {
+  min-width: 0;
+}
+
+.dashboard-page .admin-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
   z-index: 20;
 
-  gap: 4px;
-  margin-bottom: 20px;
-  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: var(--admin-sidebar-width, 220px);
+  padding: 12px 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
 
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border-right: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.86);
   box-shadow: var(--shadow-sm);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
   backdrop-filter: saturate(180%) blur(12px);
+  transition: width 0.2s ease;
+}
+
+.dashboard-page .admin-sidebar-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.dashboard-page .admin-sidebar-toggle:hover {
+  color: var(--text);
+}
+
+.dashboard-page .admin-sidebar-toggle svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.dashboard-page .admin-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  flex: 1;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .dashboard-page .admin-nav .secondary-button {
-  height: 36px;
-  padding: 0 14px;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
   border-color: transparent;
   background: transparent;
   color: var(--text-secondary);
   font-weight: 500;
   box-shadow: none;
+  white-space: nowrap;
+}
+
+.dashboard-page .admin-nav .secondary-button svg {
+  flex-shrink: 0;
 }
 
 .dashboard-page .admin-nav .secondary-button:hover:not(:disabled) {
@@ -2770,7 +2846,8 @@ body:has(.dashboard-page) {
 }
 
 .dashboard-page .admin-nav .admin-nav-lock {
-  margin-left: auto;
+  margin-top: auto;
+  margin-left: 0;
   border-color: var(--border);
   background: var(--surface);
 }
@@ -2779,6 +2856,22 @@ body:has(.dashboard-page) {
   border-color: rgba(220, 38, 38, 0.3);
   background: #fef2f2;
   color: var(--error);
+}
+
+.dashboard-page .admin-nav-label {
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+/* Collapsed: icon-only rail */
+.dashboard-page .is-sidebar-collapsed .admin-nav-label {
+  display: none;
+}
+
+.dashboard-page .is-sidebar-collapsed :is(.admin-sidebar-toggle, .admin-nav .secondary-button) {
+  justify-content: center;
+  padding: 0;
 }
 
 /* ---------- Cards + section headers ---------- */
@@ -3822,25 +3915,6 @@ body:has(.dashboard-page) {
     font-size: 13px;
   }
 
-  .dashboard-page .admin-nav {
-    top: 8px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .dashboard-page .admin-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .dashboard-page .admin-nav .secondary-button {
-    flex: 1 0 auto;
-    padding: 0 10px;
-  }
-
-  .dashboard-page .admin-nav .admin-nav-lock {
-    margin-left: 0;
-  }
 
   .dashboard-page .dashboard-header {
     flex-direction: column;
@@ -4116,7 +4190,7 @@ body:has(.dashboard-page[data-theme="dark"]) {
   background: #dc2626;
 }
 
-.dashboard-page[data-theme="dark"] .admin-nav {
+.dashboard-page[data-theme="dark"] .admin-sidebar {
   background: rgba(17, 24, 39, 0.82);
 }
 
